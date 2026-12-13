@@ -1,0 +1,12 @@
+{
+  "name": "head-proxy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local proxy that returns web pages after their JavaScript ran, as HTML or readable text, via chrome-headless-shell",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "browser": "npx --yes @puppeteer/browsers install chrome-headless-shell@stable --path .",
+    "start": "node proxy.js",
+    "test": "node --test"
+  }
+}
