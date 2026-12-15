@@ -45,7 +45,8 @@ const server = http.createServer(async (req, res) => {
   // shortcut: one Chrome launch per request (~1s each), keep one browser open over CDP when speed matters
   const profile = await mkdtemp(join(tmpdir(), 'head-proxy-'));
   execFile(CHROME,
-    ['--headless', '--disable-gpu', '--virtual-time-budget=10000', `--user-data-dir=${profile}`, '--dump-dom', url.href],
+    // AutomationControlled off: navigator.webdriver reads false, as in a normal browser
+    ['--headless', '--disable-gpu', '--disable-blink-features=AutomationControlled', '--virtual-time-budget=10000',`--user-data-dir=${profile}`, '--dump-dom', url.href],
     { timeout: 60000, maxBuffer: 64 << 20 },
     (err, stdout) => {
       rm(profile, { recursive: true, force: true });
