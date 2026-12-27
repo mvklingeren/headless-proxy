@@ -29,6 +29,8 @@ test('runs the page JS, rejects non-http URLs', async () => {
     assert.strictEqual(text, `a & b\n[link](${origin}/x?p=1&q=2)rendered false\n`);
     assert.strictEqual((await fetch(`${base}file:///etc/passwd`)).status, 400);
     assert.strictEqual((await fetch(`${base}text/file:///etc/passwd`)).status, 400);
+    assert.strictEqual((await fetch(`${base}manual/file:///etc/passwd`)).status, 400);
+    assert.strictEqual((await fetch(`${base}ready/${origin}/`)).status, 404);
     assert.strictEqual((await fetch(`${base}nonsense`)).status, 400);
   } finally {
     site.close();
