@@ -6,6 +6,7 @@ const { once } = require('node:events');
 
 process.env.PORT = '0';
 const proxy = require('./proxy.js');
+test.after(() => proxy.close());
 
 test('runs the page JS, rejects non-http URLs', async () => {
   // "rendered" only exists once the script has run
@@ -34,6 +35,28 @@ test('runs the page JS, rejects non-http URLs', async () => {
     assert.strictEqual((await fetch(`${base}nonsense`)).status, 400);
   } finally {
     site.close();
-    proxy.close();
+  }
+});
+
+test('returns the file when the URL, or a script on the page, downloads', async () => {
+  const bytes = Buffer.from([0x50, 0x4b, 0, 0xff, 0xfe]);
+  const site = http.createServer((req, res) => {
+    if (req.url === '/file') res.writeHead(200, { 'content-type': 'application/zip', 'content-disposition': `attachment; filename*=UTF-8''%C3%A9%20b.zip` }).end(bytes);
+    else if (req.url === '/cut') res.writeHead(200, { 'content-type': 'application/zip', 'content-length': 9 }).write(bytes, () => res.destroy());
+    else res.writeHead(200, { 'content-type': 'text/html' }).end('<p>starts soon</p><script>setTimeout(() => location = "/file", 5000)</script>');
+  }).listen(0, '127.0.0.1');
+  await once(site, 'listening');
+  const origin = `http://127.0.0.1:${site.address().port}`;
+  const base = `http://127.0.0.1:${proxy.address().port}/`;
+  try {
+    for (const path of ['file', 'page']) {
+      const res = await fetch(`${base}${origin}/${path}`);
+      assert.strictEqual(res.status, 200);
+      assert.strictEqual(res.headers.get('content-disposition'), 'attachment; filename="_ b.zip"');
+      assert.deepStrictEqual(Buffer.from(await res.arrayBuffer()), bytes);
+    }
+    assert.strictEqual((await fetch(`${base}${origin}/cut`)).status, 502);
+  } finally {
+    site.close();
   }
 });
